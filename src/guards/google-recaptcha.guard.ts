@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Inject, Injectable, Logger } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { RECAPTCHA_LOGGER, RECAPTCHA_VALIDATION_OPTIONS } from '../provider.declarations.js';
 import { GoogleRecaptchaException } from '../exceptions/google-recaptcha.exception.js';
 import { ErrorCode } from '../enums/error-code.js';
@@ -18,15 +18,41 @@ import { safeDebug } from '../helpers/safe-debug.js';
  */
 const verifiedHandlers = new WeakMap<RecaptchaRequest, Set<unknown>>();
 
+const GUARD_DEPENDENCIES_NOT_AVAILABLE_MESSAGE =
+	'GoogleRecaptchaGuard: GoogleRecaptchaModule providers are not available in the module where @Recaptcha() (or the guard) is used. ' +
+	'Since v4 GoogleRecaptchaModule is not global by default. ' +
+	'Either register it with `global: true` (forRoot / forRootAsync / forRootDeferred / forRootDeferredAsync), ' +
+	'or re-export the configured GoogleRecaptchaModule from a shared module and import that module here. ' +
+	'See the 4.0.0 migration notes in CHANGELOG.md.';
+
 @Injectable()
 export class GoogleRecaptchaGuard implements CanActivate {
+	private readonly requestResolver: RecaptchaRequestResolver;
+	private readonly validatorResolver: RecaptchaValidatorResolver;
+	private readonly logger: Logger;
+	private readonly configRef: RecaptchaConfigRef;
+
+	/**
+	 * Module dependencies are `@Optional()` only to replace Nest's generic "can't resolve dependencies" error
+	 * with an explanation: since v4 the module is not global by default, so `@Recaptcha()` in a module
+	 * without access to `GoogleRecaptchaModule` is a common migration mistake. The guard still fails at startup.
+	 */
 	constructor(
 		private readonly reflector: Reflector,
-		private readonly requestResolver: RecaptchaRequestResolver,
-		private readonly validatorResolver: RecaptchaValidatorResolver,
-		@Inject(RECAPTCHA_LOGGER) private readonly logger: Logger,
-		private readonly configRef: RecaptchaConfigRef
-	) {}
+		@Optional() requestResolver?: RecaptchaRequestResolver,
+		@Optional() validatorResolver?: RecaptchaValidatorResolver,
+		@Optional() @Inject(RECAPTCHA_LOGGER) logger?: Logger,
+		@Optional() configRef?: RecaptchaConfigRef
+	) {
+		if (!requestResolver || !validatorResolver || !logger || !configRef) {
+			throw new Error(GUARD_DEPENDENCIES_NOT_AVAILABLE_MESSAGE);
+		}
+
+		this.requestResolver = requestResolver;
+		this.validatorResolver = validatorResolver;
+		this.logger = logger;
+		this.configRef = configRef;
+	}
 
 	async canActivate(context: ExecutionContext): Promise<true | never> {
 		const request = this.requestResolver.resolve<RecaptchaRequest>(context);

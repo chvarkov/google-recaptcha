@@ -77,10 +77,14 @@ describe('Google recaptcha module: global scope', () => {
 		return Test.createTestingModule({ imports: [...(rootImports as []), FeatureModule] }).compile();
 	};
 
-	test('@Recaptcha() in a module without access to GoogleRecaptchaModule fails to resolve the guard', async () => {
+	test('@Recaptcha() in a module without access to GoogleRecaptchaModule fails with an explanatory error', async () => {
 		await expect(compileWithFeatureModule([], [GoogleRecaptchaModule.forRoot(options)])).rejects.toThrow(
-			"Nest can't resolve dependencies of the GoogleRecaptchaGuard"
+			'GoogleRecaptchaGuard: GoogleRecaptchaModule providers are not available'
 		);
+	});
+
+	test('@Recaptcha() without GoogleRecaptchaModule at all fails with an explanatory error', async () => {
+		await expect(compileWithFeatureModule([], [])).rejects.toThrow('Since v4 GoogleRecaptchaModule is not global by default.');
 	});
 
 	test('@Recaptcha() in another module works with `global: true`', async () => {

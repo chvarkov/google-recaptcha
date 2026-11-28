@@ -33,7 +33,7 @@
     - `toObject()` returns `RecaptchaVerificationResultOptions<Res>`;
     - `GoogleRecaptchaEnterpriseValidator` returns `RecaptchaVerificationResult<VerifyResponseEnterprise | undefined>`: `nativeResponse` is `undefined` on HTTP error.
 - Module option `global` is `false` by default. The documentation always stated `false`, but the module was actually registered as global (`true`); the code now matches the documentation.
-  If `@Recaptcha()` is used in controllers or resolvers of modules that do not import `GoogleRecaptchaModule`, the application fails at startup with `Nest can't resolve dependencies of the GoogleRecaptchaGuard`. Set `global: true` (in `forRoot()` / `forRootAsync()`) or re-export the configured module from a shared module and import that module where `@Recaptcha()` is used:
+  If `@Recaptcha()` is used in controllers or resolvers of modules that do not import `GoogleRecaptchaModule`, the application fails at startup with `GoogleRecaptchaGuard: GoogleRecaptchaModule providers are not available in the module where @Recaptcha() (or the guard) is used`. Set `global: true` (in `forRoot()` / `forRootAsync()`) or re-export the configured module from a shared module and import that module where `@Recaptcha()` is used:
   `@Module({ imports: [GoogleRecaptchaModule.forRoot({...})], exports: [GoogleRecaptchaModule] })`.
 - Default axios `timeout`: 60s ⇒ 10s. Can be changed via `axiosConfig.timeout`.
 - Error messages are reworded (e.g. `Low recaptcha score.` ⇒ `Low reCAPTCHA score.`). Use `GoogleRecaptchaException.errorCodes` instead of matching messages.
