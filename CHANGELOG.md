@@ -60,6 +60,31 @@
 
 For reCAPTCHA v2 use `type: 'v2'` and remove `score` / `actions` from the module options and `@Recaptcha(...)` decorators.
 
+##### Dynamic configuration (`RecaptchaConfigRef`)
+
+If the keys are set at runtime (e.g. by an administrator) and v3.x was started with placeholder keys, use `forRootDeferred()`: the keys are not required at startup.
+v2 / v3 is no longer detected from the response, so set `type` together with the keys via `setOptions()`.
+
+```diff
+-GoogleRecaptchaModule.forRoot({
++GoogleRecaptchaModule.forRootDeferred({
++    global: true, // if RecaptchaConfigRef / @Recaptcha() are used outside the module that imports GoogleRecaptchaModule
+     response: (req) => req.headers.recaptcha,
++    whenNotConfigured: 'reject', // until the keys are set: 'reject' (default) or 'skip'
++    unsupportedChecks: 'ignore', // only if v2 can be chosen and routes have @Recaptcha({ action / score })
+ });
+
+ // e.g. in onApplicationBootstrap() and when an administrator changes the settings
+-this.recaptchaConfigRef.setSecretKey(settings.secretKey).setScore(settings.score);
++this.recaptchaConfigRef.setOptions({ type: 'v3', secretKey: settings.secretKey, score: settings.score });
++// or { type: 'v2', secretKey } / { type: 'enterprise', enterprise: { projectId, siteKey, apiKey } }
+```
+
+- `setOptions()` validates the keys and replaces all type-dependent options at once (omitted `score` / `actions` are reset); invalid options throw and the current config stays active.
+- `setSecretKey()` keeps the current type and throws before the first `setOptions()`; use it only to rotate a key of the same type.
+- Read `recaptchaConfigRef.valueOf` each time: setters replace the options object. Mutating the object passed to `forRoot()` no longer changes the config.
+- If the keys are always available at startup, keep `forRoot()` / `forRootAsync()` (e.g. load them in `useFactory`) and add `type`.
+
 ### Added
 
 - Module option `unsupportedChecks`: `'reject'` (default) or `'ignore'` - decorator `score` / `action` checks for reCAPTCHA v2. Type `GoogleRecaptchaUnsupportedChecks` is exported.
