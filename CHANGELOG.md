@@ -19,14 +19,12 @@
 - Option `network` renamed to `siteVerifyUrl`. A leftover `network` option (e.g. in JavaScript or an untyped config) throws at startup and in `RecaptchaConfigRef.setOptions()` instead of being silently ignored.
 - Enum `GoogleRecaptchaNetwork` renamed to `GoogleRecaptchaSiteVerifyUrl` (values are unchanged).
 - `RecaptchaConfigRef`:
-    - the options passed to `forRoot()` / returned by `forRootAsync()` are copied: mutating that object no longer changes the config, use `RecaptchaConfigRef` setters;
+    - the options passed to `forRoot()` / returned by `forRootAsync()` are copied, and setters replace the options object instead of mutating it: mutating that object no longer changes the config (use `RecaptchaConfigRef` setters), and a reference to `configRef.valueOf` is not updated by setters (read it each time);
     - `setEnterpriseOptions()` sets `type: 'enterprise'` and resets `secretKey` and `siteVerifyUrl`;
     - `setSecretKey()` keeps `type: 'v2'` / `'v3'` and switches `'enterprise'` to `'v3'`;
     - `setScore()` throws for `type: 'v2'`;
     - `setSecretKey()` / `setEnterpriseOptions()` validate the new config (empty `secretKey`, missing or empty `projectId` / `siteKey` / `apiKey`) and throw without changing the current one;
-    - `valueOf` is `GoogleRecaptchaConfig`: `type`, `secretKey` and `enterprise` are `undefined` while not configured (`forRootDeferred()`, `clear()`);
-    - `setSecretKey()` / `setScore()` throw while not configured;
-    - setters replace the options object instead of mutating it: read `configRef.valueOf` each time instead of keeping a reference to it.
+    - `valueOf` type is `GoogleRecaptchaConfig` instead of `GoogleRecaptchaModuleOptions`.
 - `score` moved from `GoogleRecaptchaGuardOptions` to the validator options (`GoogleRecaptchaModuleOptions` still contains it).
 - Stricter result types:
     - default generic of `RecaptchaVerificationResult` is `RecaptchaNativeResponse` (`VerifyResponseV2 | VerifyResponseV3 | VerifyResponseEnterprise | undefined`) instead of an `any`-based object;
@@ -89,6 +87,7 @@ v2 / v3 is no longer detected from the response, so set `type` together with the
 
 - Module option `unsupportedChecks`: `'reject'` (default) or `'ignore'` - decorator `score` / `action` checks for reCAPTCHA v2. Type `GoogleRecaptchaUnsupportedChecks` is exported.
 - `GoogleRecaptchaModule.forRootDeferred()` / `forRootDeferredAsync()`: start without keys when they are set at runtime (e.g. by an administrator) via `RecaptchaConfigRef.setOptions()`. Option `whenNotConfigured`: `'reject'` (default) or `'skip'`.
+  While not configured, `configRef.valueOf.type` / `secretKey` / `enterprise` are `undefined` and `setSecretKey()` / `setScore()` throw.
 - `RecaptchaConfigRef.isConfigured` and `RecaptchaConfigRef.clear()`.
 - `ErrorCode.NotConfigured` (`not-configured`, HTTP 500): keys are not set.
 - Exported types `GoogleRecaptchaDeferredModuleOptions`, `GoogleRecaptchaDeferredModuleAsyncOptions`, `GoogleRecaptchaWhenNotConfigured`, `GoogleRecaptchaConfig`. `GoogleRecaptchaModuleAsyncOptions` and `GoogleRecaptchaOptionsFactory` accept the options type as a generic parameter.
@@ -106,9 +105,8 @@ v2 / v3 is no longer detected from the response, so set `type` together with the
 - `@Recaptcha(...)` on both a controller class and a handler verified the same token twice, and the second check failed with `timeout-or-duplicate`. Now the token is verified once per request and handler with the merged options.
 - `score: 0` in `@Recaptcha(...)` was replaced by the module `score`.
 - reCAPTCHA secret key was logged in plain text in `debug` mode; now it is masked.
-- `RecaptchaConfigRef` setters mutated the options object passed to `forRoot()`.
 - An exception thrown by the logger in `debug` mode turned a successful verification into `unknown-error` (or escaped from the guard). Logger errors are now ignored.
-- An empty siteverify / Enterprise assessment response (2xx with an empty or `null` body) failed with `TypeError`; now it results in `unknown-error`.
+- An empty Enterprise assessment response (2xx with an empty or `null` body) failed with `TypeError`; now it results in `unknown-error`.
 - `skipIf` did not accept a callback with a typed request parameter (`(req: Request) => boolean`).
 
 ## v3.12.0
