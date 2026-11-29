@@ -8,6 +8,7 @@
     - CommonJS applications load it via [`require(esm)`](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require), no code changes needed.
     - TypeScript projects compiled to CommonJS need `"module": "nodenext"` (TypeScript 5.8+) or `"moduleResolution": "node"` / `"node10"`; `"module": "node16"` is not supported.
     - Deep imports (`@nestlab/google-recaptcha/...`) are no longer available: import everything from the package root.
+    - v3.x is the last version with a CommonJS build; it receives critical bug and security fixes until January 31, 2027.
 - Node.js requirement: `>=20` ⇒ `^22.12.0 || >=24` (Node.js 20 is EOL, 22.12 is the first 22.x with `require(esm)` enabled by default).
 - New required module option `type`: `'v2'` | `'v3'` | `'enterprise'`. It defines which options are available and which checks are performed:
     - `'v2'` - `secretKey` is required, `score` and `actions` are not allowed (reCAPTCHA v2 response has neither);

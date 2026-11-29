@@ -12,6 +12,7 @@ This package provides protection for endpoints using [reCAPTCHA](https://www.goo
 ## Table of Contents
 
 * [Installation](#installation)
+* [Compatibility](#compatibility)
 * [Changes](#changes)
 * [Configuration](#configuration)
   * [Options](#options)
@@ -42,10 +43,18 @@ Usage example [here](https://github.com/chvarkov/google-recaptcha-example)
 $ npm i @nestlab/google-recaptcha
 ```
 
-The package is published as an ES module and requires Node.js `^22.12.0 || >=24`.
-It works in both ESM and CommonJS applications: in CommonJS `require('@nestlab/google-recaptcha')` loads it via
-[`require(esm)`](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require).
-TypeScript projects compiled to CommonJS need `"module": "nodenext"` (TypeScript 5.8+) or `"moduleResolution": "node"` / `"node10"`; `"module": "node16"` is not supported.
+## Compatibility
+
+| Package version | Module format | Node.js              | NestJS     | Status                                 |
+|-----------------|---------------|----------------------|------------|----------------------------------------|
+| 4.x             | ESM only      | `^22.12.0 \|\| >=24` | 8.x - 12.x | Active                                 |
+| 3.x             | CommonJS      | `>=20`               | 8.x - 12.x | Maintenance until **January 31, 2027** |
+
+| HTTP adapter                                 | REST | GraphQL                                         |
+|----------------------------------------------|------|-------------------------------------------------|
+| Express (`@nestjs/platform-express`)         | ✅    | ✅ Apollo (`@nestjs/apollo`)                     |
+| Fastify (`@nestjs/platform-fastify`)         | ✅    | ✅ Mercurius (`@nestjs/mercurius`)               |
+| Node.js HTTP (`@nestjs/platform-node`)       | ✅    | ✅ Apollo (`@nestjs/apollo`)                     |
 
 ## Changes
 
