@@ -47,7 +47,7 @@ $ npm i @nestlab/google-recaptcha
 
 | Package version | Module format | Node.js              | NestJS     | Status                                 |
 |-----------------|---------------|----------------------|------------|----------------------------------------|
-| 4.x             | ESM only      | `^22.12.0 \|\| >=24` | 8.x - 12.x | Active                                 |
+| 4.x             | **ESM only**  | `^22.12.0 \|\| >=24` | 8.x - 12.x | Active                                 |
 | 3.x             | CommonJS      | `>=20`               | 8.x - 12.x | Maintenance until **January 31, 2027** |
 
 | HTTP adapter                                 | REST | GraphQL                                         |
