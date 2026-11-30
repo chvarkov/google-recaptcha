@@ -9,7 +9,7 @@ export class ConfigController {
 	private readonly siteKey = requireEnv('RECAPTCHA_SITE_KEY');
 
 	@Get()
-	getConfig(): { type: 'v2', siteKey: string } {
+	getConfig(): { type: 'v2'; siteKey: string } {
 		return { type: 'v2', siteKey: this.siteKey };
 	}
 }
