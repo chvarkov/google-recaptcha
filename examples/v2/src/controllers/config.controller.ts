@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { requireEnv } from './env.js';
+import { requireEnv } from '../env.js';
 
 /**
  * Public config for the UI. Site key is public by design, secret key never leaves the server.

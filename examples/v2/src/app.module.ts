@@ -4,9 +4,9 @@ import { APP_FILTER } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { GoogleRecaptchaModule } from '@nestlab/google-recaptcha';
 import type { Request } from 'express';
-import { ConfigController } from './config.controller.js';
+import { ConfigController } from './controllers/config.controller.js';
 import { requireEnv } from './env.js';
-import { FeedbackController } from './feedback.controller.js';
+import { FeedbackController } from './controllers/feedback.controller.js';
 import { RecaptchaExceptionFilter } from './recaptcha-exception.filter.js';
 
 @Module({
