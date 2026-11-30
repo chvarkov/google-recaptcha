@@ -34,7 +34,7 @@ This package provides protection for endpoints using [reCAPTCHA](https://www.goo
 * [Contribution](#contribution)
 * [License](#license)
 
-Usage example [here](https://github.com/chvarkov/google-recaptcha-example)
+Usage examples (reCAPTCHA v2, v3, Enterprise on NestJS 12 with UI) are in the [examples](./examples) folder.
 
 
 ## Installation

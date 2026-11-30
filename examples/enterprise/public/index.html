@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>reCAPTCHA Enterprise example</title>
+	<style>
+		:root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1d2129; --muted: #6b7280; --border: #e2e5ea; --accent: #2563eb; --ok: #15803d; --err: #b91c1c; }
+		@media (prefers-color-scheme: dark) { :root { --bg: #111318; --card: #1a1d24; --text: #e6e8eb; --muted: #9aa1ac; --border: #2c313a; --accent: #60a5fa; --ok: #4ade80; --err: #f87171; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+		main { max-width: 720px; margin: 0 auto; padding: 32px 16px; display: grid; gap: 16px; }
+		h1 { margin: 0; font-size: 24px; }
+		h2 { margin: 0 0 12px; font-size: 17px; }
+		p { margin: 0; color: var(--muted); }
+		code { font-size: 13px; }
+		.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+		form { display: grid; gap: 12px; }
+		label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+		input, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+		button { font: inherit; justify-self: start; cursor: pointer; border: 0; border-radius: 6px; padding: 8px 16px; background: var(--accent); color: #fff; }
+		button:disabled { opacity: .6; cursor: default; }
+		pre { margin: 0; padding: 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); overflow: auto; font-size: 13px; min-height: 48px; }
+		.ok { border-color: var(--ok); }
+		.err { border-color: var(--err); }
+	</style>
+</head>
+<body>
+<main>
+	<header>
+		<h1>reCAPTCHA Enterprise</h1>
+		<p>Score-based key, verified via the reCAPTCHA Enterprise API (assessments). A fresh token is requested for each action right before the request.</p>
+	</header>
+
+	<section class="card">
+		<h2>Login — <code>@Recaptcha({ action: 'login', score: 0.7 })</code></h2>
+		<form id="login">
+			<label>Email <input name="email" type="email" value="john@example.com"></label>
+			<button type="submit">Log in</button>
+		</form>
+	</section>
+
+	<section class="card">
+		<h2>Feedback — <code>GoogleRecaptchaEnterpriseValidator</code> in a service</h2>
+		<form id="feedback">
+			<label>Name <input name="name" value="John"></label>
+			<label>Message <textarea name="message" rows="3">Hello!</textarea></label>
+			<button type="submit">Send</button>
+		</form>
+	</section>
+
+	<section class="card">
+		<h2>Server response</h2>
+		<pre id="result">—</pre>
+	</section>
+</main>
+
+<script>
+	const resultEl = document.getElementById('result');
+
+	function show(status, body) {
+		resultEl.className = status < 400 ? 'ok' : 'err';
+		resultEl.textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
+	}
+
+	const config = fetch('/api/config').then((r) => r.json());
+
+	// Loads enterprise.js with the site key from the server.
+	const recaptchaReady = config.then(({ siteKey }) => new Promise((resolve, reject) => {
+		const script = document.createElement('script');
+		script.src = `https://www.google.com/recaptcha/enterprise.js?render=${encodeURIComponent(siteKey)}`;
+		script.onload = () => grecaptcha.enterprise.ready(resolve);
+		script.onerror = reject;
+		document.head.appendChild(script);
+	}));
+
+	async function getToken(action) {
+		await recaptchaReady;
+		const { siteKey } = await config;
+		return grecaptcha.enterprise.execute(siteKey, { action });
+	}
+
+	function handle(formId, send) {
+		document.getElementById(formId).addEventListener('submit', async (event) => {
+			event.preventDefault();
+			const button = event.submitter;
+			button.disabled = true;
+			try {
+				const res = await send(Object.fromEntries(new FormData(event.target)));
+				show(res.status, await res.json());
+			} catch (e) {
+				show(0, { error: String(e) });
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+
+	// Token in the "Recaptcha" header -> verified by the guard.
+	handle('login', async (data) => fetch('/api/auth/login', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', Recaptcha: await getToken('login') },
+		body: JSON.stringify(data),
+	}));
+
+	// Token in the body -> verified by FeedbackService.
+	handle('feedback', async (data) => fetch('/api/feedback', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ ...data, recaptcha: await getToken('feedback') }),
+	}));
+</script>
+</body>
+</html>

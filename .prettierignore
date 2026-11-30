@@ -1,2 +1,4 @@
 dist/*
 coverage/*
+examples/*/dist/*
+examples/*/node_modules/*

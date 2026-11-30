@@ -1,0 +1,31 @@
+import { join } from 'node:path';
+import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { GoogleRecaptchaModule } from '@nestlab/google-recaptcha';
+import type { Request } from 'express';
+import { ConfigController } from './config.controller.js';
+import { requireEnv } from './env.js';
+import { FeedbackController } from './feedback.controller.js';
+import { RecaptchaExceptionFilter } from './recaptcha-exception.filter.js';
+
+@Module({
+	imports: [
+		// UI: examples/v2/public/index.html
+		ServeStaticModule.forRoot({
+			rootPath: join(import.meta.dirname, '..', 'public'),
+			exclude: ['/api/{*path}'],
+		}),
+		GoogleRecaptchaModule.forRoot({
+			type: 'v2',
+			secretKey: requireEnv('RECAPTCHA_SECRET_KEY'),
+			// Token is sent by the UI in the "Recaptcha" header (header names are lower-cased).
+			response: (req: Request) => req.headers.recaptcha?.toString(),
+			remoteIp: (req: Request) => req.ip,
+			debug: process.env.RECAPTCHA_DEBUG === 'true',
+		}),
+	],
+	controllers: [ConfigController, FeedbackController],
+	providers: [{ provide: APP_FILTER, useClass: RecaptchaExceptionFilter }],
+})
+export class AppModule {}
