@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>reCAPTCHA forRootDeferred() example</title>
+	<style>
+		:root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #1d2129; --muted: #6b7280; --border: #e2e5ea; --accent: #2563eb; --ok: #15803d; --err: #b91c1c; --warn: #b45309; }
+		@media (prefers-color-scheme: dark) { :root { --bg: #111318; --card: #1a1d24; --text: #e6e8eb; --muted: #9aa1ac; --border: #2c313a; --accent: #60a5fa; --ok: #4ade80; --err: #f87171; --warn: #fbbf24; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+		main { max-width: 720px; margin: 0 auto; padding: 32px 16px; display: grid; gap: 16px; }
+		h1 { margin: 0; font-size: 24px; }
+		h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+		p { margin: 0; color: var(--muted); }
+		code { font-size: 13px; }
+		.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+		form { display: grid; gap: 12px; }
+		fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
+		legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+		label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+		fieldset label { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text); }
+		input, textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+		input[type="radio"] { padding: 0; }
+		.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+		button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 8px 16px; background: var(--accent); color: #fff; }
+		button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+		button:disabled { opacity: .6; cursor: default; }
+		pre { margin: 0; padding: 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); overflow: auto; font-size: 13px; min-height: 48px; }
+		.badge { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+		.badge.on { color: var(--ok); }
+		.badge.off { color: var(--warn); }
+		.hint { font-size: 13px; }
+		.ok { border-color: var(--ok); }
+		.err { border-color: var(--err); }
+		[hidden] { display: none !important; }
+	</style>
+</head>
+<body>
+<main>
+	<header>
+		<h1>reCAPTCHA set at runtime</h1>
+		<p>
+			The module is registered with <code>forRootDeferred()</code>: no keys at startup.
+			An administrator sets v2 / v3 keys below, the server applies them via <code>RecaptchaConfigRef.setOptions()</code>.
+		</p>
+	</header>
+
+	<section class="card">
+		<h2>Admin — reCAPTCHA settings <span id="status" class="badge off">…</span></h2>
+		<form id="admin">
+			<fieldset>
+				<legend>Type</legend>
+				<label><input type="radio" name="type" value="v2" checked> v2 checkbox</label>
+				<label><input type="radio" name="type" value="v3"> v3 score</label>
+			</fieldset>
+			<label>Site key <input name="siteKey" autocomplete="off" spellcheck="false"></label>
+			<label>Secret key <input name="secretKey" type="password" autocomplete="new-password" spellcheck="false"></label>
+			<label id="score-field" hidden>Min score (0–1) <input name="score" type="number" min="0" max="1" step="0.1" value="0.5"></label>
+			<p class="hint">Keys for <code>localhost</code>: <a href="https://www.google.com/recaptcha/admin" target="_blank" rel="noopener">reCAPTCHA admin console</a>. The page reloads when the type or site key changes: <code>api.js</code> is loaded for one key.</p>
+			<div class="buttons">
+				<button type="submit">Save</button>
+				<button type="button" class="secondary" id="clear">Clear keys</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="card">
+		<h2>Feedback — <code>@Recaptcha({ action: 'feedback' })</code></h2>
+		<form id="feedback">
+			<p id="feedback-hint" class="hint"></p>
+			<label>Name <input name="name" value="John"></label>
+			<label>Message <textarea name="message" rows="3">Hello!</textarea></label>
+			<div id="widget"></div>
+			<div class="buttons"><button type="submit">Send</button></div>
+		</form>
+	</section>
+
+	<section class="card">
+		<h2>Server response</h2>
+		<pre id="result">—</pre>
+	</section>
+</main>
+
+<script>
+	const resultEl = document.getElementById('result');
+	const adminForm = document.getElementById('admin');
+	const scoreField = document.getElementById('score-field');
+	const secretInput = adminForm.elements.secretKey;
+
+	function show(status, body) {
+		resultEl.className = status < 400 ? 'ok' : 'err';
+		resultEl.textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
+	}
+
+	async function request(url, init) {
+		const res = await fetch(url, init);
+		const body = await res.json();
+		show(res.status, body);
+		return { ok: res.ok, body };
+	}
+
+	function withButton(button, action) {
+		return async (event) => {
+			event.preventDefault();
+			button.disabled = true;
+			try {
+				await action(event);
+			} catch (e) {
+				show(0, { error: String(e) });
+			} finally {
+				button.disabled = false;
+			}
+		};
+	}
+
+	// ---- Admin form ----
+
+	let current = { configured: false };
+
+	function selectedType() {
+		return adminForm.elements.type.value;
+	}
+
+	function updateAdminForm() {
+		const type = selectedType();
+		scoreField.hidden = type !== 'v3';
+		// The server keeps the current secret key if it is left empty and the type is not changed.
+		const canKeepSecret = current.configured && current.type === type;
+		secretInput.placeholder = canKeepSecret ? 'Leave empty to keep the current one' : '';
+	}
+
+	function renderStatus() {
+		const status = document.getElementById('status');
+		status.className = 'badge ' + (current.configured ? 'on' : 'off');
+		status.textContent = current.configured ? `configured: ${current.type}` : 'not configured';
+
+		if (current.configured) {
+			adminForm.elements.type.value = current.type;
+			adminForm.elements.siteKey.value = current.siteKey;
+			if (current.type === 'v3') adminForm.elements.score.value = current.score;
+		}
+		updateAdminForm();
+	}
+
+	// Type or site key changed -> api.js has to be loaded again for the new key.
+	function applySettings(next) {
+		const reload = next.configured !== current.configured || next.type !== current.type || next.siteKey !== current.siteKey;
+		if (reload) {
+			location.reload();
+			return;
+		}
+		current = next;
+		renderStatus();
+	}
+
+	adminForm.elements.type.forEach((radio) => radio.addEventListener('change', updateAdminForm));
+
+	adminForm.addEventListener('submit', (event) => withButton(event.submitter, async () => {
+		const data = Object.fromEntries(new FormData(adminForm));
+		if (data.type === 'v2') delete data.score;
+		else data.score = Number(data.score);
+
+		const { ok, body } = await request('/api/admin/recaptcha', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(data),
+		});
+		if (ok) {
+			secretInput.value = '';
+			applySettings(body);
+		}
+	})(event));
+
+	const clearButton = document.getElementById('clear');
+	clearButton.addEventListener('click', withButton(clearButton, async () => {
+		const { ok, body } = await request('/api/admin/recaptcha', { method: 'DELETE' });
+		if (ok) applySettings(body);
+	}));
+
+	// ---- Feedback form: client side depends on the current type ----
+
+	let getToken = async () => ''; // not configured: no token, the server answers `not-configured`
+
+	function loadScript(src) {
+		return new Promise((resolve, reject) => {
+			const script = document.createElement('script');
+			script.src = src;
+			script.async = true;
+			script.onload = resolve;
+			script.onerror = () => reject(new Error(`Failed to load ${src}`));
+			document.head.appendChild(script);
+		});
+	}
+
+	async function setupRecaptcha() {
+		const hint = document.getElementById('feedback-hint');
+
+		if (!current.configured) {
+			hint.textContent = 'reCAPTCHA is not configured: the request is rejected with "not-configured" (whenNotConfigured: \'reject\').';
+			return;
+		}
+
+		if (current.type === 'v2') {
+			hint.textContent = 'v2: tick the checkbox. The action check is skipped (unsupportedChecks: \'ignore\').';
+			await loadScript('https://www.google.com/recaptcha/api.js?render=explicit');
+			await new Promise((resolve) => grecaptcha.ready(resolve));
+			const widgetId = grecaptcha.render('widget', { sitekey: current.siteKey });
+			getToken = async () => {
+				const token = grecaptcha.getResponse(widgetId); // empty string if the checkbox is not ticked
+				grecaptcha.reset(widgetId); // v2 token can be verified only once
+				return token;
+			};
+			return;
+		}
+
+		hint.textContent = `v3: invisible, action "feedback", min score ${current.score}.`;
+		await loadScript(`https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(current.siteKey)}`);
+		await new Promise((resolve) => grecaptcha.ready(resolve));
+		getToken = () => grecaptcha.execute(current.siteKey, { action: 'feedback' });
+	}
+
+	const feedbackForm = document.getElementById('feedback');
+	feedbackForm.addEventListener('submit', (event) => withButton(event.submitter, async () => {
+		const token = await getToken();
+		await request('/api/feedback', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Recaptcha: token },
+			body: JSON.stringify(Object.fromEntries(new FormData(feedbackForm))),
+		});
+	})(event));
+
+	// ---- Init ----
+
+	fetch('/api/config')
+		.then((r) => r.json())
+		.then((config) => {
+			current = config;
+			renderStatus();
+			return setupRecaptcha();
+		})
+		.catch((e) => show(0, { error: String(e) }));
+</script>
+</body>
+</html>
