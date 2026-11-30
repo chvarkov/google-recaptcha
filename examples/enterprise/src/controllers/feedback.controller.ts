@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { FeedbackService } from './feedback.service.js';
-import type { FeedbackDto } from './feedback.service.js';
+import { FeedbackService } from '../feedback.service.js';
+import type { FeedbackDto } from '../feedback.service.js';
 
 @Controller('api/feedback')
 export class FeedbackController {
