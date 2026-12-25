@@ -1,5 +1,8 @@
 # Changelog
 
+## v3.12.1
+- Upgraded axios 1.21.1 ⇒ 1.23.0
+
 ## v3.12.0
 - Support NestJS 12. Upgraded peer dependencies versions:
     - `@nestjs/common`: >=8.0.0 <13.0.0
