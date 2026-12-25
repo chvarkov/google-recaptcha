@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.0.1
+- Upgraded axios 1.21.1 ⇒ 1.23.0
+
 ## v4.0.0
 
 ### Breaking changes
@@ -109,6 +112,9 @@ v2 / v3 is no longer detected from the response, so set `type` together with the
 - An exception thrown by the logger in `debug` mode turned a successful verification into `unknown-error` (or escaped from the guard). Logger errors are now ignored.
 - An empty Enterprise assessment response (2xx with an empty or `null` body) failed with `TypeError`; now it results in `unknown-error`.
 - `skipIf` did not accept a callback with a typed request parameter (`(req: Request) => boolean`).
+
+## v3.12.1
+- Upgraded axios 1.21.1 ⇒ 1.23.0
 
 ## v3.12.0
 - Support NestJS 12. Upgraded peer dependencies versions:
